@@ -28,5 +28,13 @@ data:
             paths:
               - /business
 
+      - name: search-history-service
+        url: http://search-history-service:5003
+        routes:
+          - name: search-route
+            paths:
+              - /search
+            strip_path: false
+
     consumers:
       - username: admin

@@ -17,6 +17,7 @@ spec:
       containers:
         - name: auth-service
           image: georgeraducanu2002/authservice:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
           env:

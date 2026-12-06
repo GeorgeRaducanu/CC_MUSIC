@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-search-history-migration
+data:
+  migration.sql: |-
+    CREATE TABLE IF NOT EXISTS search_queries (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        query_text TEXT NOT NULL CHECK (length(trim(query_text)) > 0),
+        timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS search_queries_user_timestamp_idx
+        ON search_queries (user_id, timestamp DESC);
+
+    CREATE TABLE IF NOT EXISTS playback_events (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+        timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS playback_events_user_timestamp_idx
+        ON playback_events (user_id, timestamp DESC);
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgres-search-history-migration
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      containers:
+        - name: migrate-search-history
+          image: postgres:13
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_DB
+          volumeMounts:
+            - name: migration
+              mountPath: /migration
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for PostgreSQL and the base schema..."
+              until pg_isready -h postgres-db -U "$PGUSER" -d "$PGDATABASE" \
+                && psql -h postgres-db -U "$PGUSER" -d "$PGDATABASE" -c "SELECT 1 FROM users LIMIT 0" >/dev/null 2>&1 \
+                && psql -h postgres-db -U "$PGUSER" -d "$PGDATABASE" -c "SELECT 1 FROM songs LIMIT 0" >/dev/null 2>&1; do
+                sleep 2
+              done
+              psql -h postgres-db -U "$PGUSER" -d "$PGDATABASE" -v ON_ERROR_STOP=1 -f /migration/migration.sql
+      restartPolicy: OnFailure
+      volumes:
+        - name: migration
+          configMap:
+            name: postgres-search-history-migration

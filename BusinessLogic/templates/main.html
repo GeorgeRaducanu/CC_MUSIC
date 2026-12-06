@@ -3,17 +3,26 @@
     <h1>Welcome to the BusinessLogic</h1>
     {% for item in folders %}
     <div>
-        <a href="/business{{ url_for('folder_page', folder_id=item.id) }}">
+        <a href="/business{{ url_for('folder_page', folder_id=item.id, token=token) }}">
             View folder: {{ item.name }}
         </a>
     </div>
     {% endfor %}
     <div>
-        <a href="/business{{ url_for('insert_folder') }}">Add folder</a>
+        <a href="/business{{ url_for('insert_folder', token=token) }}">Add folder</a>
     </div>
 
     <div>
-        <a href="/business{{ url_for('insert_song_in_db') }}">Add song and author</a>
+        <a href="/business{{ url_for('insert_song_in_db', token=token) }}">Add song and author</a>
+    </div>
+    <form method="GET" action="/business/search">
+        <input type="hidden" name="token" value="{{ token }}">
+        <label for="search-query">Search songs or authors:</label>
+        <input id="search-query" type="search" name="q" maxlength="200" required>
+        <button type="submit">Search</button>
+    </form>
+    <div>
+        <a href="/business{{ url_for('search_history', token=token) }}">View listening history</a>
     </div>
     
 </html>

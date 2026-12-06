@@ -17,6 +17,7 @@ spec:
       containers:
         - name: business-logic
           image: georgeraducanu2002/businesslogic:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5002
           env:
@@ -24,6 +25,8 @@ spec:
               value: "business.py"
             - name: FLASK_ENV
               value: "production"
+            - name: SEARCH_HISTORY_SERVICE_URL
+              value: "http://search-history-service:5003"
           resources:
             requests:
               memory: "128Mi"

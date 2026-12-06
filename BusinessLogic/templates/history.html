@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Listening history</title>
+    </head>
+    <body>
+        <h1>Listening history</h1>
+        <a href="/business/?token={{ token }}">Back to music</a>
+
+        {% if error %}
+            <p>{{ error }}</p>
+        {% elif events %}
+            <ul>
+                {% for event in events %}
+                    <li>
+                        {% if event.event_type == 'search' %}
+                            <strong>Search:</strong> {{ event.query_text }}
+                        {% else %}
+                            <strong>Playback:</strong>
+                            {% if event.song_title %}
+                                {{ event.song_title }}
+                            {% else %}
+                                Played song #{{ event.song_id }}
+                            {% endif %}
+                        {% endif %}
+                        <br>
+                        <small>{{ event.timestamp|replace('T', ' ') }}</small>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No activity yet. Search for a song or play one to see it here.</p>
+        {% endif %}
+    </body>
+</html>

@@ -9,6 +9,7 @@ Aplicația gestionează colecțiile de melodii ale utilizatorilor bazată pe o a
 ### Funcționalitățile principale
 - **Autentificare** - register și login cu JWT tokens
 - **Gestionare muzică** - foldere, melodii, autori, rating-uri
+- **Căutare și istoric** - căutare melodii, cu istoric de interogări și redări (SearchHistoryService)
 - **Administrare DB** - Adminer pentru PostgreSQL
 - **Management cluster** - Portainer pentru Kubernetes
 - **API Gateway** - Kong pentru routing între servicii
@@ -32,7 +33,7 @@ kind version
 Construiește toate imaginile, creează clusterul Kind, încarcă imaginile și aplică toate manifestele dintr-o singură comandă. Se folosește `;` ca separator, care funcționează atât în bash, cât și în PowerShell (`&&` nu este suportat în Windows PowerShell):
 
 ```bash
-docker build -t georgeraducanu2002/authservice:latest ./AuthService ; docker build -t georgeraducanu2002/ioservice:latest ./IOService ; docker build -t georgeraducanu2002/businesslogic:latest ./BusinessLogic ; kind create cluster --name cc-music --config kind-config.yaml ; kind load docker-image georgeraducanu2002/authservice:latest georgeraducanu2002/ioservice:latest georgeraducanu2002/businesslogic:latest --name cc-music ; kubectl apply -f k8/postgres-db/ ; kubectl apply -f k8/auth-service/ ; kubectl apply -f k8/io-service/ ; kubectl apply -f k8/business-logic/ ; kubectl apply -f k8/adminer/ ; kubectl apply -f k8/kong/ ; kubectl apply -f k8/portainer/
+docker build -t georgeraducanu2002/authservice:latest ./AuthService ; docker build -t georgeraducanu2002/ioservice:latest ./IOService ; docker build -t georgeraducanu2002/businesslogic:latest ./BusinessLogic ; docker build -t georgeraducanu2002/searchhistoryservice:latest ./SearchHistoryService ; kind create cluster --name cc-music --config kind-config.yaml ; kind load docker-image georgeraducanu2002/authservice:latest georgeraducanu2002/ioservice:latest georgeraducanu2002/businesslogic:latest georgeraducanu2002/searchhistoryservice:latest --name cc-music ; kubectl apply -f k8/postgres-db/ ; kubectl apply -f k8/auth-service/ ; kubectl apply -f k8/io-service/ ; kubectl apply -f k8/business-logic/ ; kubectl apply -f k8/search-history-service/ ; kubectl apply -f k8/adminer/ ; kubectl apply -f k8/kong/ ; kubectl apply -f k8/portainer/
 ```
 
 ## Construirea imaginilor Docker (opțional)
@@ -41,15 +42,48 @@ docker build -t georgeraducanu2002/authservice:latest ./AuthService ; docker bui
 docker build -t georgeraducanu2002/authservice:latest ./AuthService
 docker build -t georgeraducanu2002/ioservice:latest ./IOService
 docker build -t georgeraducanu2002/businesslogic:latest ./BusinessLogic
+docker build -t georgeraducanu2002/searchhistoryservice:latest ./SearchHistoryService
 ```
 
-### Încărcarea imaginilor în Kind (pasul nu mai este necesar; ele sunt publicate pe DockerHub)
+### Încărcarea imaginilor construite local în Kind
 
 ```bash
-kind load docker-image georgeraducanu2002/authservice:latest --name cc-music
-kind load docker-image georgeraducanu2002/ioservice:latest --name cc-music
-kind load docker-image georgeraducanu2002/businesslogic:latest --name cc-music
+kind load docker-image georgeraducanu2002/authservice:latest georgeraducanu2002/ioservice:latest georgeraducanu2002/businesslogic:latest georgeraducanu2002/searchhistoryservice:latest --name cc-music
 ```
+
+### Re-construirea imaginilor după modificări de cod
+
+Imaginile folosesc tag-ul `:latest` împreună cu `imagePullPolicy: IfNotPresent`, deci după o modificare
+de cod este nevoie să reconstruiești imaginea, să o reîncarci în Kind **și** să repornești pod-urile
+(altfel Kubernetes păstrează imaginea veche deja prezentă în nod):
+
+```bash
+docker build -t georgeraducanu2002/searchhistoryservice:latest ./SearchHistoryService
+kind load docker-image georgeraducanu2002/searchhistoryservice:latest --name cc-music
+kubectl rollout restart deployment/search-history-service
+```
+
+La fel și pentru celelalte servicii (`authservice`, `ioservice`, `businesslogic`).
+
+## Serviciul de istoric căutări (SearchHistoryService)
+
+Microserviciu Flask care expune căutarea și istoricul utilizatorului. Nu accesează direct PostgreSQL:
+validează local token-ul JWT și apelează `io-service`, care este singurul punct de acces la baza de date
+(tabelele `search_queries` și `playback_events` sunt create de job-ul de migrare, vezi mai jos).
+
+- **Port:** 5003, expus intern ca `Service` de tip `ClusterIP`
+- **Imagine:** `georgeraducanu2002/searchhistoryservice:latest`
+- **Variabile de mediu:** `IO_SERVICE_URL` (implicit `http://io-service:5001`), `FLASK_APP=search_history.py`
+
+| Endpoint | Metodă | Descriere | Expus prin Kong |
+|---|---|---|---|
+| `/search?q=` | GET | caută melodii și înregistrează interogarea | **da** (`/search`) |
+| `/history?limit=` | GET | istoricul utilizatorului (căutări + redări) | nu* |
+| `/playback` | POST | înregistrează o redare | nu* |
+| `/health` | GET | health-check | nu |
+
+`*` Kong expune doar ruta `/search` (cu `strip_path: false`). Pentru `/history` și `/playback` se folosește
+`kubectl port-forward svc/search-history-service 5003:5003`.
 
 ## Crearea și pornirea clusterului Kubernetes
 
@@ -60,13 +94,40 @@ kind create cluster --name cc-music --config kind-config.yaml
 ## Deployment-ul proiectului cu kubectl
 
 ```bash
-kubectl apply -f k8/postgres-db/
+kubectl apply -f k8/postgres-db/           # Secret, PVC, Deployment + job-urile de schema și migrare
 kubectl apply -f k8/auth-service/
 kubectl apply -f k8/io-service/
-kubectl apply -f k8/business-logic/
+kubectl apply -f k8/business-logic/        # SEARCH_HISTORY_SERVICE_URL -> search-history-service:5003
+kubectl apply -f k8/search-history-service/
 kubectl apply -f k8/adminer/
-kubectl apply -f k8/kong/
+kubectl apply -f k8/kong/                  # ruta /search -> search-history-service:5003
 kubectl apply -f k8/portainer/
+```
+
+Directorul `k8/postgres-db/` conține două job-uri care rulează automat după ce baza de date este
+disponibilă:
+
+- `postgres-init-schema` – aplică schema de bază (`configmap-schema.yaml`);
+- `postgres-search-history-migration` – creează tabelele `search_queries` și `playback_events` și
+  indexurile aferente. Folosește `CREATE TABLE IF NOT EXISTS`, deci este idempotent.
+
+## Verificarea deployment-ului
+
+```bash
+kubectl get pods -w                    # așteaptă ca toate pod-urile să fie Running
+kubectl rollout status deployment/search-history-service
+kubectl get jobs                       # postgres-init-schema + postgres-search-history-migration = Completed
+kubectl logs job/postgres-search-history-migration
+```
+
+Test funcțional prin Kong (token-ul JWT se obține de la `/auth/login`):
+
+```bash
+curl -H "Authorization: Bearer <TOKEN>" "http://localhost:8000/search?q=test"
+
+# pentru endpoint-urile care nu sunt rutate prin Kong
+kubectl port-forward svc/search-history-service 5003:5003
+curl -H "Authorization: Bearer <TOKEN>" "http://localhost:5003/history?limit=10"
 ```
 
 ## Accesarea serviciilor
@@ -79,5 +140,6 @@ kubectl apply -f k8/portainer/
 | Auth Service | 5000 | http://localhost:8000/auth | - |
 | Business Logic | 5002 | http://localhost:8000/business | - |
 | IO Service | 5001 | http://localhost:8000/io | - |
+| Search History | 5003 (ClusterIP) | http://localhost:8000/search | JWT de la `/auth/login` |
 | **Adminer** | 8080 | http://localhost:8080 | `admin` / `admin`; server: `postgres-db`; bază de date: `CC_music` |
 | **Portainer** | 9000 | http://localhost:9000 | se creează la prima accesare |

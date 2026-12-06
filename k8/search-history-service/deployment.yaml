@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-history-service
+  labels:
+    app: search-history-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: search-history-service
+  template:
+    metadata:
+      labels:
+        app: search-history-service
+    spec:
+      containers:
+        - name: search-history-service
+          image: georgeraducanu2002/searchhistoryservice:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5003
+          env:
+            - name: FLASK_APP
+              value: "search_history.py"
+            - name: FLASK_ENV
+              value: "production"
+            - name: IO_SERVICE_URL
+              value: "http://io-service:5001"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"

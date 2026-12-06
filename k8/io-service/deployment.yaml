@@ -17,6 +17,7 @@ spec:
       containers:
         - name: io-service
           image: georgeraducanu2002/ioservice:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5001
           env:

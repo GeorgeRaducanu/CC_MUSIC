@@ -3,6 +3,7 @@ from psycopg2.extras import RealDictCursor
 from flask import Blueprint, request, jsonify
 from flask import Flask, render_template, redirect, url_for, session, flash, current_app
 from prometheus_flask_exporter import PrometheusMetrics
+import jwt
 import logging
 import os
 
@@ -17,10 +18,31 @@ DATABASE_CONFIG = {
     'host': os.getenv('DATABASE_HOST', 'postgres-db'),
     'port': int(os.getenv('DATABASE_PORT', 5432))
 }
+SECRET_KEY = os.getenv('SECRET_KEY', 'cheia_mea_ultra_secreta_si_smechera')
 
 def getDB():
     conn = psycopg2.connect(**DATABASE_CONFIG, cursor_factory=RealDictCursor)
     return conn
+
+def get_authorized_user_id():
+    auth_header = request.headers.get('Authorization', '')
+    token = auth_header[7:] if auth_header.startswith('Bearer ') else request.args.get('token')
+    if not token:
+        return None, (jsonify({'message': 'Authorization token is missing'}), 401)
+
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=['HS256'])
+    except jwt.ExpiredSignatureError:
+        return None, (jsonify({'message': 'Authorization token has expired'}), 401)
+    except jwt.InvalidTokenError:
+        return None, (jsonify({'message': 'Authorization token is invalid'}), 401)
+
+    user_id = payload.get('user_id')
+    if isinstance(user_id, bool) or not isinstance(user_id, int) or user_id < 1:
+        return None, (jsonify({'message': 'Authorization token has an invalid user'}), 401)
+    if payload.get('role') not in ('admin', 'user'):
+        return None, (jsonify({'message': 'Permission denied'}), 403)
+    return user_id, None
 
 def get_user_role_by_id(user_id):
     conn = getDB()
@@ -164,6 +186,27 @@ def add_song_regards_author(song_name, song_url, author_name, author_id):
             cursor.execute("INSERT INTO song_authors (song_id, author_id) VALUES (%s, %s)", (song_id, author_id))
             conn.commit()
 
+def search_songs(query_text):
+    conn = getDB()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT s.id, s.title, s.source_url,
+                   STRING_AGG(DISTINCT a.name, ', ') AS authors
+            FROM songs s
+            LEFT JOIN song_authors sa ON s.id = sa.song_id
+            LEFT JOIN authors a ON sa.author_id = a.id
+            WHERE s.title ILIKE %s OR a.name ILIKE %s
+            GROUP BY s.id, s.title, s.source_url
+            ORDER BY s.title, s.id
+            """,
+            (f'%{query_text}%', f'%{query_text}%')
+        )
+        return [dict(row) for row in cursor.fetchall()]
+    finally:
+        conn.close()
+
 @io_bp.route('/get_user', methods=['POST'])
 def get_user():
     data = request.json
@@ -263,6 +306,122 @@ def get_all_songs():
     songs = cursor.fetchall()
     conn.close()
     return jsonify([dict(song) for song in songs]), 200
+
+@io_bp.route('/search_songs', methods=['GET'])
+def search_songs_route():
+    _, error_response = get_authorized_user_id()
+    if error_response:
+        return error_response
+
+    query_text = request.args.get('q', '').strip()
+    if not query_text or len(query_text) > 200:
+        return jsonify({'message': 'Query must contain 1 to 200 characters'}), 400
+
+    return jsonify(search_songs(query_text)), 200
+
+@io_bp.route('/record_search', methods=['POST'])
+def record_search():
+    authenticated_user_id, error_response = get_authorized_user_id()
+    if error_response:
+        return error_response
+
+    data = request.get_json(silent=True) or {}
+    user_id = data.get('user_id')
+    query_text = data.get('query_text', '')
+    if user_id != authenticated_user_id:
+        return jsonify({'message': 'User does not match authorization token'}), 403
+    if not isinstance(query_text, str) or not query_text.strip() or len(query_text.strip()) > 200:
+        return jsonify({'message': 'Query must contain 1 to 200 characters'}), 400
+
+    conn = getDB()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO search_queries (user_id, query_text) VALUES (%s, %s) RETURNING id, timestamp",
+            (authenticated_user_id, query_text.strip())
+        )
+        result = cursor.fetchone()
+        conn.commit()
+        return jsonify(dict(result)), 201
+    except psycopg2.errors.ForeignKeyViolation:
+        conn.rollback()
+        return jsonify({'message': 'User not found'}), 404
+    finally:
+        conn.close()
+
+@io_bp.route('/record_playback', methods=['POST'])
+def record_playback():
+    authenticated_user_id, error_response = get_authorized_user_id()
+    if error_response:
+        return error_response
+
+    data = request.get_json(silent=True) or {}
+    user_id = data.get('user_id')
+    song_id = data.get('song_id')
+    if user_id != authenticated_user_id:
+        return jsonify({'message': 'User does not match authorization token'}), 403
+    if isinstance(song_id, bool) or not isinstance(song_id, int) or song_id < 1:
+        return jsonify({'message': 'A valid song_id is required'}), 400
+
+    conn = getDB()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO playback_events (user_id, song_id) VALUES (%s, %s) RETURNING id, timestamp",
+            (authenticated_user_id, song_id)
+        )
+        result = cursor.fetchone()
+        conn.commit()
+        return jsonify(dict(result)), 201
+    except psycopg2.errors.ForeignKeyViolation:
+        conn.rollback()
+        return jsonify({'message': 'Song or user not found'}), 404
+    finally:
+        conn.close()
+
+@io_bp.route('/get_user_history', methods=['GET'])
+def get_user_history():
+    authenticated_user_id, error_response = get_authorized_user_id()
+    if error_response:
+        return error_response
+
+    user_id = request.args.get('user_id', type=int)
+    if user_id != authenticated_user_id:
+        return jsonify({'message': 'User does not match authorization token'}), 403
+    try:
+        limit = int(request.args.get('limit', '50'))
+    except ValueError:
+        return jsonify({'message': 'Limit must be an integer'}), 400
+    if limit < 1 or limit > 100:
+        return jsonify({'message': 'Limit must be between 1 and 100'}), 400
+
+    conn = getDB()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT id, event_type, query_text, song_id, song_title, timestamp
+            FROM (
+                SELECT id, 'search'::TEXT AS event_type, query_text,
+                       NULL::INTEGER AS song_id, NULL::TEXT AS song_title, timestamp
+                FROM search_queries
+                WHERE user_id = %s
+                UNION ALL
+                SELECT playback_events.id, 'playback'::TEXT AS event_type,
+                       NULL::TEXT AS query_text, playback_events.song_id,
+                       songs.title AS song_title, playback_events.timestamp
+                FROM playback_events
+                JOIN songs ON songs.id = playback_events.song_id
+                WHERE playback_events.user_id = %s
+            ) AS user_history
+            ORDER BY timestamp DESC, id DESC
+            LIMIT %s
+            """,
+            (authenticated_user_id, authenticated_user_id, limit)
+        )
+        return jsonify([dict(row) for row in cursor.fetchall()]), 200
+    finally:
+        conn.close()
 
 @io_bp.route('/add_song_to_folder', methods=['POST'])
 def add_song_to_folder():

@@ -5,6 +5,7 @@
 - `auth-service/`
 - `io-service/`
 - `business-logic/`
+- `search-history-service/`
 - `postgres-db/`
 - `adminer/`
 - `kong/`
@@ -14,15 +15,9 @@
 
 ## Comenzi rapide
 
-```bash
-kubectl apply -f k8/postgres-db/
-kubectl apply -f k8/auth-service/
-kubectl apply -f k8/io-service/
-kubectl apply -f k8/business-logic/
-kubectl apply -f k8/adminer/
-kubectl apply -f k8/kong/
-kubectl apply -f k8/portainer/
-```
+`kind create cluster` creează doar clusterul Kubernetes. Pentru ordinea de inițializare PostgreSQL, migrare și aplicare a tuturor serviciilor, inclusiv `search-history-service`, urmează comenzile din secțiunile **«Crearea și pornirea clusterului Kubernetes»** și **«Deployment-ul proiectului cu kubectl»** din `README.md`.
+
+> `postgres-db/search-history-migration.yaml` conține ConfigMap-ul și job-ul care creează tabelele `search_queries` și `playback_events`. Este aplicat automat de `kubectl apply -f k8/postgres-db/`.
 
 ## Port-forward
 - Kong API - Gateway:
@@ -41,4 +36,10 @@ kubectl port-forward svc/adminer 8080:8080
 
 ```bash
 kubectl port-forward svc/portainer 9000:9000
+```
+
+- Search History Service (pentru `/history` și `/playback`, care nu sunt rutate prin Kong):
+
+```bash
+kubectl port-forward svc/search-history-service 5003:5003
 ```

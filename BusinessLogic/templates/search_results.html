@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+    <body>
+        <h1>Search results</h1>
+        <form method="GET" action="/business/search">
+            <input type="hidden" name="token" value="{{ token }}">
+            <label for="search-query">Search songs or authors:</label>
+            <input id="search-query" type="search" name="q" value="{{ query }}" maxlength="200" required>
+            <button type="submit">Search</button>
+        </form>
+
+        {% if error %}
+            <p>{{ error }}</p>
+        {% elif query %}
+            <p>Results for "{{ query }}":</p>
+            {% if results %}
+                {% for song in results %}
+                    <div>
+                        <a href="/business{{ url_for('get_song', song_id=song.id, token=token) }}">
+                            {{ song.title }}{% if song.authors %} — {{ song.authors }}{% endif %}
+                        </a>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>No matching songs found.</p>
+            {% endif %}
+        {% endif %}
+
+        <a href="/business{{ url_for('search_history', token=token) }}">View listening history</a>
+        <br>
+        <a href="/business/?token={{ token }}">Back to folders</a>
+    </body>
+</html>

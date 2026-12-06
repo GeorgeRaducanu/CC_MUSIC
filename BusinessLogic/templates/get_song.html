@@ -6,11 +6,13 @@
         <div>Authors: {{ song.authors }}</div>
         <div>Your rating: {{ song.rating }} </div>
         <div>Mean rating: {{ song.average_rating }}</div>
-        <div>URL:
-            <a href="{{ song.source_url}}">{{ song.source_url}}</a>
+        <div>URL: {{ song.source_url }}</div>
+        <div>
+            <a href="/business{{ url_for('play_song', song_id=song.id, token=token) }}">Listen and record playback</a>
         </div>
 
-        <form method="POST" action="/business{{ url_for('rate_song', song_id=song.id) }}">
+        <form method="POST" action="/business{{ url_for('rate_song', song_id=song.id, token=token) }}">
+            <input type="hidden" name="token" value="{{ token }}">
             <label for="rating">Rate this song (1-10):</label>
             <select name="rating" id="rating" required>
                 <option value="" disabled {{ 'selected' if not song.rating else '' }}>-- Select Rating --</option>

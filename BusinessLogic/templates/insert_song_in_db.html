@@ -1,18 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
+    <head>
+        {% include '_style.html' %}
+        <title>Add song</title>
+    </head>
     <body>
-        <h1>Add a new song</h1>
-        <form method="POST" action="/business{{ url_for('insert_song_in_db', token=token) }}">
-            <label for="song_title">Song Name:</label>
-            <input type="text" id="song_title" name="song_title" required>
+        <main class="container">
+            <nav class="nav">
+                <a href="/business/?token={{ token }}">&larr; Back to folders</a>
+            </nav>
 
-            <label for="source_url">Song URL:</label>
-            <input type="text" id="source_url" name="source_url" required>
+            <h1>Add a new song</h1>
+            <form method="POST" action="/business{{ url_for('insert_song_in_db', token=token) }}">
+                <label for="song_title">Song name</label>
+                <input type="text" id="song_title" name="song_title" required>
 
-            <label for="author_name">Author Name:</label>
-            <input type="text" id="author_name" name="author_name" required>
+                <label for="source_url">Song URL</label>
+                <input type="text" id="source_url" name="source_url" placeholder="https://..." required>
 
-            <button type="submit">Add song and author</button>
-        </form>
+                <label for="author_name">Author name</label>
+                <input type="text" id="author_name" name="author_name" required>
+
+                <button type="submit">Add song and author</button>
+            </form>
+        </main>
     </body>
 </html>

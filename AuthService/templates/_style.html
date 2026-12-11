@@ -1,0 +1,155 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+    :root {
+        --bg: #f5f6f8;
+        --surface: #ffffff;
+        --text: #1f2328;
+        --muted: #6b7280;
+        --border: #e3e6ea;
+        --accent: #4f46e5;
+        --accent-hover: #4338ca;
+        --accent-soft: #eef2ff;
+        --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        padding: 40px 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
+    }
+
+    .container {
+        max-width: 760px;
+        margin: 0 auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 32px 36px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    h1 { font-size: 1.6rem; margin: 0 0 20px; letter-spacing: -0.01em; }
+    h2 { font-size: 1.15rem; margin: 32px 0 12px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    small, .muted { color: var(--muted); font-size: 0.85rem; }
+
+    /* Navigation row */
+    .nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 24px;
+    }
+    .nav a {
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        font-size: 0.9rem;
+        color: var(--text);
+        background: var(--surface);
+    }
+    .nav a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+
+    /* Lists rendered as cards */
+    ul, ol { padding: 0; margin: 0; list-style: none; }
+    .list > li, .list > div, .item {
+        display: block;
+        padding: 12px 14px;
+        margin-bottom: 8px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+    }
+    .list > li:hover, .list > div:hover { border-color: #cfd4da; }
+    a.item { color: var(--text); }
+    a.item:hover { border-color: var(--accent); text-decoration: none; }
+
+    .row, .list > li.row { display: flex; gap: 14px; align-items: flex-start; }
+    .row img { border-radius: 6px; flex-shrink: 0; }
+    .grow { flex: 1; min-width: 0; }
+
+    .badge {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 600;
+        vertical-align: middle;
+    }
+
+    /* Forms */
+    form { margin: 16px 0; }
+    label { display: block; font-weight: 600; font-size: 0.9rem; margin: 12px 0 6px; }
+    input[type="text"], input[type="search"], input[type="password"], select {
+        width: 100%;
+        padding: 9px 12px;
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #fff;
+    }
+    input:focus, select:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    input[type="checkbox"] { accent-color: var(--accent); margin-right: 8px; }
+    .checkbox-row label { display: inline; font-weight: 400; margin: 0; }
+
+    button, .button {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 9px 18px;
+        font: inherit;
+        font-weight: 600;
+        color: #fff;
+        background: var(--accent);
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    button:hover, .button:hover { background: var(--accent-hover); text-decoration: none; }
+    button.secondary {
+        margin-top: 8px;
+        padding: 5px 12px;
+        font-size: 0.85rem;
+        color: var(--accent);
+        background: var(--accent-soft);
+    }
+    button.secondary:hover { background: #e0e7ff; }
+
+    .inline-form { display: flex; gap: 8px; align-items: flex-end; }
+    .inline-form > div { flex: 1; }
+    .inline-form button { margin-top: 0; }
+
+    .notice {
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: var(--accent-soft);
+        color: #3730a3;
+    }
+    .error {
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .details div { padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .details div:last-child { border-bottom: none; }
+
+    audio { width: 100%; max-width: 320px; height: 32px; margin-top: 8px; }
+</style>

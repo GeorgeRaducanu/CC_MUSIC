@@ -1,16 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
-<body>
-    <h1>Add songs to {{ folder_name.name }}</h1>
-    <form method="POST" action="/business{{ url_for('add_songs', folder_id=folder_id, token=token) }}">
-        {% for song in songs %}
-            <div>
-                <input type="checkbox" name="songs" value="{{ song.id }}">
-                <label>{{ song.title }} by {{ song.authors }}</label>
-            </div>
-        {% endfor %}
-        <button type="submit">Add Selected Songs</button>
-    </form>
-    <a href="/business{{ url_for('folder_page', folder_id=folder_id, token=token) }}">Back to Folder</a>
-</body>
+    <head>
+        {% include '_style.html' %}
+        <title>Add songs</title>
+    </head>
+    <body>
+        <main class="container">
+            <nav class="nav">
+                <a href="/business{{ url_for('folder_page', folder_id=folder_id, token=token) }}">&larr; Back to folder</a>
+            </nav>
+
+            <h1>Add songs to {{ folder_name.name }}</h1>
+            <form method="POST" action="/business{{ url_for('add_songs', folder_id=folder_id, token=token) }}">
+                <div class="list">
+                    {% for song in songs %}
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="song-{{ song.id }}" name="songs" value="{{ song.id }}">
+                            <label for="song-{{ song.id }}">{{ song.title }} <span class="muted">by {{ song.authors }}</span></label>
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="submit">Add selected songs</button>
+            </form>
+        </main>
+    </body>
 </html>

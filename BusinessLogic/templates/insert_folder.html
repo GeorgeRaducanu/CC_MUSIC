@@ -1,11 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
+    <head>
+        {% include '_style.html' %}
+        <title>Add folder</title>
+    </head>
     <body>
-        <h1>Add a new folder</h1>
-        <form method="POST" action="/business{{ url_for('insert_folder', token=token) }}">
-            <label for="folder_name">Folder Name:</label>
-            <input type="text" id="folder_name" name="folder_name" required>
-            <button type="submit">Create Folder</button>
-        </form>
+        <main class="container">
+            <nav class="nav">
+                <a href="/business/?token={{ token }}">&larr; Back to folders</a>
+            </nav>
+
+            <h1>Add a new folder</h1>
+            <form method="POST" action="/business{{ url_for('insert_folder', token=token) }}">
+                <label for="folder_name">Folder name</label>
+                <input type="text" id="folder_name" name="folder_name" required>
+                <button type="submit">Create folder</button>
+            </form>
+        </main>
     </body>
 </html>

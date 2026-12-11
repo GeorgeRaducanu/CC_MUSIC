@@ -1,36 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <meta charset="utf-8">
+        {% include '_style.html' %}
         <title>Listening history</title>
     </head>
     <body>
-        <h1>Listening history</h1>
-        <a href="/business/?token={{ token }}">Back to music</a>
+        <main class="container">
+            <nav class="nav">
+                <a href="/business/?token={{ token }}">&larr; Back to music</a>
+            </nav>
 
-        {% if error %}
-            <p>{{ error }}</p>
-        {% elif events %}
-            <ul>
-                {% for event in events %}
-                    <li>
-                        {% if event.event_type == 'search' %}
-                            <strong>Search:</strong> {{ event.query_text }}
-                        {% else %}
-                            <strong>Playback:</strong>
-                            {% if event.song_title %}
-                                {{ event.song_title }}
+            <h1>Listening history</h1>
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% elif events %}
+                <ul class="list">
+                    {% for event in events %}
+                        <li>
+                            {% if event.event_type == 'search' %}
+                                <span class="badge">search</span> {{ event.query_text }}
                             {% else %}
-                                Played song #{{ event.song_id }}
+                                <span class="badge">played</span>
+                                {% if event.song_title %}
+                                    {{ event.song_title }}
+                                {% else %}
+                                    Song #{{ event.song_id }}
+                                {% endif %}
                             {% endif %}
-                        {% endif %}
-                        <br>
-                        <small>{{ event.timestamp|replace('T', ' ') }}</small>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p>No activity yet. Search for a song or play one to see it here.</p>
-        {% endif %}
+                            <br>
+                            <small>{{ event.timestamp|replace('T', ' ') }}</small>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">No activity yet. Search for a song or play one to see it here.</p>
+            {% endif %}
+        </main>
     </body>
 </html>

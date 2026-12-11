@@ -1,80 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <meta charset="utf-8">
+        {% include '_style.html' %}
         <title>Recommendations</title>
     </head>
     <body>
-        <h1>Recommended for you</h1>
-        <a href="/business/?token={{ token }}">Back to music</a> |
-        <a href="/business/recommendations?token={{ token }}">Refresh recommendations</a>
+        <main class="container">
+            <nav class="nav">
+                <a href="/business/?token={{ token }}">&larr; Back to music</a>
+                <a href="/business/recommendations?token={{ token }}">&#8635; Refresh</a>
+            </nav>
 
-        {% if imported %}
-            <p><strong>Added to the library:</strong> {{ imported }}</p>
-        {% endif %}
+            <h1>Recommended for you</h1>
 
-        <h2>From your library</h2>
-        {% if local_error %}
-            <p>{{ local_error }}</p>
-        {% elif local and local.recommendations %}
-            {% if local.cold_start %}
-                <p><small>No listening activity yet, so these are popular songs. Play, rate or search to personalise them.</small></p>
+            {% if imported %}
+                <p class="notice"><strong>Added to the library:</strong> {{ imported }}</p>
             {% endif %}
-            <ol>
-                {% for rec in local.recommendations %}
-                    <li>
-                        <a href="/business/get_song/{{ rec.song_id }}?token={{ token }}">{{ rec.title }}</a>
-                        {% if rec.authors %} - {{ rec.authors|join(', ') }}{% endif %}
-                        {% if rec.source_url %}
-                            [<a href="/business/play_song/{{ rec.song_id }}?token={{ token }}">play</a>]
-                        {% endif %}
-                        <br>
-                        <small>
-                            {% if rec.kind == 'discovery' %}<em>discovery</em> · {% endif %}
-                            {{ rec.reasons|join(' · ') }}
-                        </small>
-                    </li>
-                {% endfor %}
-            </ol>
-        {% else %}
-            <p>There are no songs in the library yet.</p>
-        {% endif %}
 
-        <h2>Discover outside the library</h2>
-        {% if external_error %}
-            <p>{{ external_error }}</p>
-        {% elif external and external.recommendations %}
-            {% if external.mode == 'chart' %}
-                <p><small>Based on the current Deezer chart.</small></p>
+            <h2>From your library</h2>
+            {% if local_error %}
+                <p class="error">{{ local_error }}</p>
+            {% elif local and local.recommendations %}
+                {% if local.cold_start %}
+                    <p class="muted">No listening activity yet, so these are popular songs. Play, rate or search to personalise them.</p>
+                {% endif %}
+                <ol class="list">
+                    {% for rec in local.recommendations %}
+                        <li>
+                            <a href="/business/get_song/{{ rec.song_id }}?token={{ token }}"><strong>{{ rec.title }}</strong></a>
+                            {% if rec.authors %}<span class="muted">&middot; {{ rec.authors|join(', ') }}</span>{% endif %}
+                            {% if rec.kind == 'discovery' %}<span class="badge">discovery</span>{% endif %}
+                            {% if rec.source_url %}
+                                &nbsp;<a href="/business/play_song/{{ rec.song_id }}?token={{ token }}">&#9654; play</a>
+                            {% endif %}
+                            <br>
+                            <small>{{ rec.reasons|join(' · ') }}</small>
+                        </li>
+                    {% endfor %}
+                </ol>
             {% else %}
-                <p><small>Based on artists you like: {{ external.seeds|join(', ') }}.</small></p>
+                <p class="muted">There are no songs in the library yet.</p>
             {% endif %}
-            <ul>
-                {% for rec in external.recommendations %}
-                    <li>
-                        {% if rec.cover_url %}
-                            <img src="{{ rec.cover_url }}" alt="" width="56" height="56">
-                        {% endif %}
-                        <a href="{{ rec.external_url }}" target="_blank" rel="noopener noreferrer">{{ rec.title }}</a>
-                        - {{ rec.artist }}
-                        <br>
-                        <small>{{ rec.reason }}{% if rec.album %} · album: {{ rec.album }}{% endif %}</small>
-                        {% if rec.preview_url %}
-                            <br><audio controls preload="none" src="{{ rec.preview_url }}"></audio>
-                        {% endif %}
-                        <form method="POST" action="/business/import_external">
-                            <input type="hidden" name="token" value="{{ token }}">
-                            <input type="hidden" name="title" value="{{ rec.title }}">
-                            <input type="hidden" name="artist" value="{{ rec.artist }}">
-                            <input type="hidden" name="source_url" value="{{ rec.external_url }}">
-                            <button type="submit">Add to library</button>
-                        </form>
-                    </li>
-                {% endfor %}
-            </ul>
-            <p><small>Data provided by Deezer.</small></p>
-        {% else %}
-            <p>No external recommendations right now.</p>
-        {% endif %}
+
+            <h2>Discover outside the library</h2>
+            {% if external_error %}
+                <p class="error">{{ external_error }}</p>
+            {% elif external and external.recommendations %}
+                {% if external.mode == 'chart' %}
+                    <p class="muted">Based on the current Deezer chart.</p>
+                {% else %}
+                    <p class="muted">Based on artists you like: {{ external.seeds|join(', ') }}.</p>
+                {% endif %}
+                <ul class="list">
+                    {% for rec in external.recommendations %}
+                        <li class="row">
+                            {% if rec.cover_url %}
+                                <img src="{{ rec.cover_url }}" alt="" width="64" height="64">
+                            {% endif %}
+                            <div class="grow">
+                                <a href="{{ rec.external_url }}" target="_blank" rel="noopener noreferrer"><strong>{{ rec.title }}</strong></a>
+                                <span class="muted">&middot; {{ rec.artist }}</span>
+                                <br>
+                                <small>{{ rec.reason }}{% if rec.album %} · album: {{ rec.album }}{% endif %}</small>
+                                {% if rec.preview_url %}
+                                    <br><audio controls preload="none" src="{{ rec.preview_url }}"></audio>
+                                {% endif %}
+                                <form method="POST" action="/business/import_external" style="margin: 0;">
+                                    <input type="hidden" name="token" value="{{ token }}">
+                                    <input type="hidden" name="title" value="{{ rec.title }}">
+                                    <input type="hidden" name="artist" value="{{ rec.artist }}">
+                                    <input type="hidden" name="source_url" value="{{ rec.external_url }}">
+                                    <button type="submit" class="secondary">+ Add to library</button>
+                                </form>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p><small>Data provided by Deezer.</small></p>
+            {% else %}
+                <p class="muted">No external recommendations right now.</p>
+            {% endif %}
+        </main>
     </body>
 </html>

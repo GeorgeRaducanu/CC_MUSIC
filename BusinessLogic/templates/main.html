@@ -1,31 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
-    <h1>Welcome to the BusinessLogic</h1>
-    {% for item in folders %}
-    <div>
-        <a href="/business{{ url_for('folder_page', folder_id=item.id, token=token) }}">
-            View folder: {{ item.name }}
-        </a>
-    </div>
-    {% endfor %}
-    <div>
-        <a href="/business{{ url_for('insert_folder', token=token) }}">Add folder</a>
-    </div>
+    <head>
+        {% include '_style.html' %}
+        <title>CC Music</title>
+    </head>
+    <body>
+        <main class="container">
+            <h1>CC Music</h1>
 
-    <div>
-        <a href="/business{{ url_for('insert_song_in_db', token=token) }}">Add song and author</a>
-    </div>
-    <form method="GET" action="/business/search">
-        <input type="hidden" name="token" value="{{ token }}">
-        <label for="search-query">Search songs or authors:</label>
-        <input id="search-query" type="search" name="q" maxlength="200" required>
-        <button type="submit">Search</button>
-    </form>
-    <div>
-        <a href="/business{{ url_for('search_history', token=token) }}">View listening history</a>
-    </div>
-    <div>
-        <a href="/business{{ url_for('recommendations', token=token) }}">Recommendations for you</a>
-    </div>
-    
+            <form method="GET" action="/business/search" class="inline-form">
+                <input type="hidden" name="token" value="{{ token }}">
+                <div>
+                    <label for="search-query">Search songs or authors</label>
+                    <input id="search-query" type="search" name="q" maxlength="200" placeholder="e.g. ABBA" required>
+                </div>
+                <button type="submit">Search</button>
+            </form>
+
+            <nav class="nav">
+                <a href="/business{{ url_for('recommendations', token=token) }}">Recommendations for you</a>
+                <a href="/business{{ url_for('search_history', token=token) }}">Listening history</a>
+                <a href="/business{{ url_for('insert_folder', token=token) }}">+ Add folder</a>
+                <a href="/business{{ url_for('insert_song_in_db', token=token) }}">+ Add song and author</a>
+            </nav>
+
+            <h2>Your folders</h2>
+            <div class="list">
+                {% for item in folders %}
+                    <a class="item" href="/business{{ url_for('folder_page', folder_id=item.id, token=token) }}">
+                        {{ item.name }}
+                    </a>
+                {% else %}
+                    <p class="muted">You have no folders yet.</p>
+                {% endfor %}
+            </div>
+        </main>
+    </body>
 </html>

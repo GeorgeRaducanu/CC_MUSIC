@@ -1,33 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
+    <head>
+        {% include '_style.html' %}
+        <title>Search results</title>
+    </head>
     <body>
-        <h1>Search results</h1>
-        <form method="GET" action="/business/search">
-            <input type="hidden" name="token" value="{{ token }}">
-            <label for="search-query">Search songs or authors:</label>
-            <input id="search-query" type="search" name="q" value="{{ query }}" maxlength="200" required>
-            <button type="submit">Search</button>
-        </form>
+        <main class="container">
+            <nav class="nav">
+                <a href="/business/?token={{ token }}">&larr; Back to folders</a>
+                <a href="/business{{ url_for('search_history', token=token) }}">Listening history</a>
+            </nav>
 
-        {% if error %}
-            <p>{{ error }}</p>
-        {% elif query %}
-            <p>Results for "{{ query }}":</p>
-            {% if results %}
-                {% for song in results %}
-                    <div>
-                        <a href="/business{{ url_for('get_song', song_id=song.id, token=token) }}">
-                            {{ song.title }}{% if song.authors %} — {{ song.authors }}{% endif %}
-                        </a>
+            <h1>Search</h1>
+            <form method="GET" action="/business/search" class="inline-form">
+                <input type="hidden" name="token" value="{{ token }}">
+                <div>
+                    <label for="search-query">Search songs or authors</label>
+                    <input id="search-query" type="search" name="q" value="{{ query }}" maxlength="200" required>
+                </div>
+                <button type="submit">Search</button>
+            </form>
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% elif query %}
+                <p class="muted">Results for "{{ query }}":</p>
+                {% if results %}
+                    <div class="list">
+                        {% for song in results %}
+                            <a class="item" href="/business{{ url_for('get_song', song_id=song.id, token=token) }}">
+                                <strong>{{ song.title }}</strong>
+                                {% if song.authors %}<span class="muted">&middot; {{ song.authors }}</span>{% endif %}
+                            </a>
+                        {% endfor %}
                     </div>
-                {% endfor %}
-            {% else %}
-                <p>No matching songs found.</p>
+                {% else %}
+                    <p class="muted">No matching songs found.</p>
+                {% endif %}
             {% endif %}
-        {% endif %}
-
-        <a href="/business{{ url_for('search_history', token=token) }}">View listening history</a>
-        <br>
-        <a href="/business/?token={{ token }}">Back to folders</a>
+        </main>
     </body>
 </html>

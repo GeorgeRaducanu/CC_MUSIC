@@ -1,9 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
-    <h1>Welcome to the AuthService</h1>
+    <head>
+        {% include '_style.html' %}
+        <title>CC Music</title>
+    </head>
     <body>
-        <a href="/auth/register">Register</a>
-        <br>
-        <a href="/auth/login">Login</a>
+        <main class="container" style="max-width: 420px; text-align: center;">
+            <h1>CC Music</h1>
+            <p class="muted">Organise your songs in folders, rate them and discover new music.</p>
+            <a class="button" href="/auth/login">Log in</a>
+            &nbsp;
+            <a class="button" href="/auth/register" style="background: var(--accent-soft); color: var(--accent);">Register</a>
+        </main>
     </body>
 </html>

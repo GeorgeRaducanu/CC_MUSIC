@@ -1,16 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
+    <head>
+        {% include '_style.html' %}
+        <title>{{ folder_name.name }}</title>
+    </head>
     <body>
-    <a href="/business{{ url_for('add_songs', folder_id=folder_id, token=token) }}">Add song</a>
-    {% block body %}
-        <h1>Here is the {{ folder_name.name }} folder content</h1>
-    {% for item in songs %}
-        <div>
-            <a href="/business{{ url_for('get_song', song_id=item.id, token=token) }}">
-                {{ item.title }}, {{ item.authors }}
-            </a>
-        </div>
-    {% endfor %}
-    {% endblock %}
+        <main class="container">
+            <nav class="nav">
+                <a href="/business/?token={{ token }}">&larr; Back to folders</a>
+                <a href="/business{{ url_for('add_songs', folder_id=folder_id, token=token) }}">+ Add song</a>
+            </nav>
+
+            <h1>{{ folder_name.name }}</h1>
+            <div class="list">
+                {% for item in songs %}
+                    <a class="item" href="/business{{ url_for('get_song', song_id=item.id, token=token) }}">
+                        <strong>{{ item.title }}</strong>
+                        <span class="muted">&middot; {{ item.authors }}</span>
+                    </a>
+                {% else %}
+                    <p class="muted">This folder is empty.</p>
+                {% endfor %}
+            </div>
+        </main>
     </body>
 </html>

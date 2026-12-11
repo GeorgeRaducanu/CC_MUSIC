@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recommendation-service
+  labels:
+    app: recommendation-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: recommendation-service
+  template:
+    metadata:
+      labels:
+        app: recommendation-service
+    spec:
+      containers:
+        - name: recommendation-service
+          image: georgeraducanu2002/recommendationservice:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5004
+          env:
+            - name: FLASK_APP
+              value: "recommendation.py"
+            - name: FLASK_ENV
+              value: "production"
+            - name: IO_SERVICE_URL
+              value: "http://io-service:5001"
+            - name: DEEZER_API_URL
+              value: "https://api.deezer.com"
+            - name: EXTERNAL_CACHE_TTL
+              value: "3600"
+            - name: RECOMMENDATION_EXPLORE_RATIO
+              value: "0.2"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5004
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"

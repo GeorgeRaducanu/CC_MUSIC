@@ -18,6 +18,7 @@ logging.basicConfig(level=logging.INFO)
 AUTH_SERVICE_URL = 'http://auth-service:5000'
 IO_SERVICE_URL = 'http://io-service:5001'
 SEARCH_HISTORY_SERVICE_URL = os.getenv('SEARCH_HISTORY_SERVICE_URL', 'http://search-history-service:5003')
+RECOMMENDATION_SERVICE_URL = os.getenv('RECOMMENDATION_SERVICE_URL', 'http://recommendation-service:5004')
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'cheia_mea_ultra_secreta_si_smechera') # Use the same default or get from env
 
@@ -266,6 +267,71 @@ def search_history():
         token=token,
         error=error
     )
+
+def fetch_recommendations(path, token, params):
+    """Returns (data, error) from the recommendation service; never raises."""
+    try:
+        response = requests.get(
+            f'{RECOMMENDATION_SERVICE_URL}{path}',
+            params=params,
+            headers={'Authorization': f'Bearer {token}'},
+            timeout=(3, 20)
+        )
+        response.raise_for_status()
+        data = response.json()
+        if not isinstance(data, dict) or not isinstance(data.get('recommendations'), list):
+            raise ValueError('Unexpected recommendation response')
+        return data, None
+    except (requests.RequestException, ValueError):
+        current_app.logger.exception('Recommendation request failed: %s', path)
+        return None, 'Recommendations are temporarily unavailable.'
+
+@app.route('/recommendations', methods=['GET'])
+def recommendations():
+    is_valid, message = validate_token(['admin', 'user'])
+    if not is_valid:
+        return jsonify({'message': message}), 401
+
+    token = get_request_token()
+    local, local_error = fetch_recommendations('/recommendations', token, {'limit': 10})
+    external, external_error = fetch_recommendations('/recommendations/external', token, {'limit': 10})
+
+    return render_template(
+        'recommendations.html',
+        token=token,
+        local=local,
+        local_error=local_error,
+        external=external,
+        external_error=external_error,
+        imported=request.args.get('imported')
+    )
+
+@app.route('/import_external', methods=['POST'])
+def import_external():
+    token = get_request_token()
+    _, auth_error = authenticated_user_id()
+    if auth_error:
+        return auth_error
+
+    title = (request.form.get('title') or '').strip()
+    artist = (request.form.get('artist') or '').strip()
+    source_url = (request.form.get('source_url') or '').strip()
+    parsed_url = urlsplit(source_url) if source_url else None
+    if not title or not artist or not parsed_url or parsed_url.scheme not in ('http', 'https'):
+        return jsonify({'message': 'Title, artist and a valid URL are required'}), 400
+
+    try:
+        response = requests.post(
+            f'{IO_SERVICE_URL}/insert_song_and_author',
+            json={'song_title': title, 'song_url': source_url, 'author_name': artist},
+            timeout=(3, 10)
+        )
+        response.raise_for_status()
+    except requests.RequestException:
+        current_app.logger.exception('Could not import external song %s - %s', artist, title)
+        return jsonify({'message': 'Song could not be imported'}), 502
+
+    return redirect("/business" + url_for('recommendations', token=token, imported=f'{artist} - {title}'))
 
 @app.route('/play_song/<int:song_id>', methods=['GET'])
 def play_song(song_id):

@@ -27,6 +27,8 @@ spec:
               value: "production"
             - name: SEARCH_HISTORY_SERVICE_URL
               value: "http://search-history-service:5003"
+            - name: RECOMMENDATION_SERVICE_URL
+              value: "http://recommendation-service:5004"
           resources:
             requests:
               memory: "128Mi"

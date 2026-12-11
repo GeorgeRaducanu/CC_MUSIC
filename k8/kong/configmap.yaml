@@ -36,5 +36,13 @@ data:
               - /search
             strip_path: false
 
+      - name: recommendation-service
+        url: http://recommendation-service:5004
+        routes:
+          - name: recommendation-route
+            paths:
+              - /recommendations
+            strip_path: false
+
     consumers:
       - username: admin

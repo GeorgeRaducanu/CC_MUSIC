@@ -423,6 +423,89 @@ def get_user_history():
     finally:
         conn.close()
 
+@io_bp.route('/get_recommendation_data', methods=['GET'])
+def get_recommendation_data():
+    """Returns the song catalogue with global statistics and the authenticated user's signals."""
+    authenticated_user_id, error_response = get_authorized_user_id()
+    if error_response:
+        return error_response
+
+    user_id = request.args.get('user_id', type=int)
+    if user_id != authenticated_user_id:
+        return jsonify({'message': 'User does not match authorization token'}), 403
+
+    conn = getDB()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT s.id, s.title, s.source_url,
+                   COALESCE(ARRAY_AGG(DISTINCT a.name) FILTER (WHERE a.name IS NOT NULL), '{}') AS authors,
+                   (SELECT AVG(r.rating)::FLOAT FROM song_ratings r WHERE r.song_id = s.id) AS avg_rating,
+                   (SELECT COUNT(*) FROM song_ratings r WHERE r.song_id = s.id) AS rating_count,
+                   (SELECT COUNT(*) FROM playback_events p WHERE p.song_id = s.id) AS play_count
+            FROM songs s
+            LEFT JOIN song_authors sa ON s.id = sa.song_id
+            LEFT JOIN authors a ON sa.author_id = a.id
+            GROUP BY s.id, s.title, s.source_url
+            ORDER BY s.id
+            """
+        )
+        songs = [dict(row) for row in cursor.fetchall()]
+
+        cursor.execute(
+            """
+            SELECT song_id,
+                   EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - timestamp))::FLOAT / 86400 AS age_days
+            FROM playback_events
+            WHERE user_id = %s
+            ORDER BY timestamp DESC
+            LIMIT 500
+            """,
+            (authenticated_user_id,)
+        )
+        playbacks = [dict(row) for row in cursor.fetchall()]
+
+        cursor.execute(
+            """
+            SELECT query_text,
+                   EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - timestamp))::FLOAT / 86400 AS age_days
+            FROM search_queries
+            WHERE user_id = %s
+            ORDER BY timestamp DESC
+            LIMIT 50
+            """,
+            (authenticated_user_id,)
+        )
+        searches = [dict(row) for row in cursor.fetchall()]
+
+        cursor.execute(
+            "SELECT song_id, rating FROM song_ratings WHERE user_id = %s",
+            (authenticated_user_id,)
+        )
+        ratings = [dict(row) for row in cursor.fetchall()]
+
+        cursor.execute(
+            """
+            SELECT DISTINCT fs.song_id
+            FROM folder_songs fs
+            JOIN user_folders uf ON uf.folder_id = fs.folder_id
+            WHERE uf.user_id = %s
+            """,
+            (authenticated_user_id,)
+        )
+        library_song_ids = [row['song_id'] for row in cursor.fetchall()]
+
+        return jsonify({
+            'songs': songs,
+            'playbacks': playbacks,
+            'searches': searches,
+            'ratings': ratings,
+            'library_song_ids': library_song_ids
+        }), 200
+    finally:
+        conn.close()
+
 @io_bp.route('/add_song_to_folder', methods=['POST'])
 def add_song_to_folder():
     data = request.json

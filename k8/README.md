@@ -6,6 +6,7 @@
 - `io-service/`
 - `business-logic/`
 - `search-history-service/`
+- `recommendation-service/`
 - `postgres-db/`
 - `adminer/`
 - `kong/`
@@ -15,7 +16,7 @@
 
 ## Comenzi rapide
 
-`kind create cluster` creează doar clusterul Kubernetes. Pentru ordinea de inițializare PostgreSQL, migrare și aplicare a tuturor serviciilor, inclusiv `search-history-service`, urmează comenzile din secțiunile **«Crearea și pornirea clusterului Kubernetes»** și **«Deployment-ul proiectului cu kubectl»** din `README.md`.
+`kind create cluster` creează doar clusterul Kubernetes. Pentru ordinea de inițializare PostgreSQL, migrare și aplicare a tuturor serviciilor, inclusiv `search-history-service` și `recommendation-service`, urmează comenzile din secțiunile **«Crearea și pornirea clusterului Kubernetes»** și **«Deployment-ul proiectului cu kubectl»** din `README.md`.
 
 > `postgres-db/search-history-migration.yaml` conține ConfigMap-ul și job-ul care creează tabelele `search_queries` și `playback_events`. Este aplicat automat de `kubectl apply -f k8/postgres-db/`.
 

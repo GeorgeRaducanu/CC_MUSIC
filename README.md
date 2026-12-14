@@ -14,6 +14,7 @@ Aplicația gestionează colecțiile de melodii ale utilizatorilor bazată pe o a
 - **Administrare DB** - Adminer pentru PostgreSQL
 - **Management cluster** - Portainer pentru Kubernetes
 - **API Gateway** - Kong pentru routing între servicii
+- **Monitorizare** - Prometheus colectează metricile serviciilor, Grafana le afișează într-un dashboard
 
 ## Elementele necesare de software
 
@@ -34,7 +35,7 @@ kind version
 Construiește toate imaginile, creează clusterul Kind, încarcă imaginile și aplică toate manifestele dintr-o singură comandă. Se folosește `;` ca separator, care funcționează atât în bash, cât și în PowerShell (`&&` nu este suportat în Windows PowerShell):
 
 ```bash
-docker build -t georgeraducanu2002/authservice:latest ./AuthService ; docker build -t georgeraducanu2002/ioservice:latest ./IOService ; docker build -t georgeraducanu2002/businesslogic:latest ./BusinessLogic ; docker build -t georgeraducanu2002/searchhistoryservice:latest ./SearchHistoryService ; docker build -t georgeraducanu2002/internalrecommendation:latest ./InternalRecommendation ; docker build -t georgeraducanu2002/externalrecommendation:latest ./ExternalRecommendation ; kind create cluster --name cc-music --config kind-config.yaml ; kind load docker-image georgeraducanu2002/authservice:latest georgeraducanu2002/ioservice:latest georgeraducanu2002/businesslogic:latest georgeraducanu2002/searchhistoryservice:latest georgeraducanu2002/internalrecommendation:latest georgeraducanu2002/externalrecommendation:latest --name cc-music ; kubectl apply -f k8/postgres-db/ ; kubectl apply -f k8/auth-service/ ; kubectl apply -f k8/io-service/ ; kubectl apply -f k8/business-logic/ ; kubectl apply -f k8/search-history-service/ ; kubectl apply -f k8/internal-recommendation/ ; kubectl apply -f k8/external-recommendation/ ; kubectl apply -f k8/adminer/ ; kubectl apply -f k8/kong/ ; kubectl apply -f k8/portainer/
+docker build -t georgeraducanu2002/authservice:latest ./AuthService ; docker build -t georgeraducanu2002/ioservice:latest ./IOService ; docker build -t georgeraducanu2002/businesslogic:latest ./BusinessLogic ; docker build -t georgeraducanu2002/searchhistoryservice:latest ./SearchHistoryService ; docker build -t georgeraducanu2002/internalrecommendation:latest ./InternalRecommendation ; docker build -t georgeraducanu2002/externalrecommendation:latest ./ExternalRecommendation ; kind create cluster --name cc-music --config kind-config.yaml ; kind load docker-image georgeraducanu2002/authservice:latest georgeraducanu2002/ioservice:latest georgeraducanu2002/businesslogic:latest georgeraducanu2002/searchhistoryservice:latest georgeraducanu2002/internalrecommendation:latest georgeraducanu2002/externalrecommendation:latest --name cc-music ; kubectl apply -f k8/postgres-db/ ; kubectl apply -f k8/auth-service/ ; kubectl apply -f k8/io-service/ ; kubectl apply -f k8/business-logic/ ; kubectl apply -f k8/search-history-service/ ; kubectl apply -f k8/internal-recommendation/ ; kubectl apply -f k8/external-recommendation/ ; kubectl apply -f k8/adminer/ ; kubectl apply -f k8/kong/ ; kubectl apply -f k8/portainer/ ; kubectl apply -f k8/monitoring/
 ```
 
 ## Construirea imaginilor Docker (opțional)
@@ -137,6 +138,7 @@ kubectl apply -f k8/external-recommendation/ # recomandări externe (Deezer)
 kubectl apply -f k8/adminer/
 kubectl apply -f k8/kong/                  # /search -> :5003, /recommendations -> :5004, /recommendations/external -> :5005
 kubectl apply -f k8/portainer/
+kubectl apply -f k8/monitoring/            # Prometheus + Grafana (vezi secțiunea Monitorizare)
 ```
 
 Directorul `k8/postgres-db/` conține două job-uri care rulează automat după ce baza de date este
@@ -167,6 +169,27 @@ kubectl port-forward svc/search-history-service 5003:5003
 curl -H "Authorization: Bearer <TOKEN>" "http://localhost:5003/history?limit=10"
 ```
 
+## Monitorizare (Prometheus + Grafana)
+
+Manifestele sunt în `k8/monitoring/`. **Pașii de reproducere, explicația funcționării și
+problemele frecvente sunt în [`k8/monitoring/README.md`](k8/monitoring/README.md).**
+
+Pe scurt:
+
+- **Prometheus** (http://localhost:9090) descoperă singur, prin API-ul Kubernetes, pod-urile cu
+  adnotarea `prometheus.io/scrape: "true"` și le colectează `/metrics` la fiecare 15 secunde. Ia
+  și CPU-ul, memoria și rețeaua per pod din cAdvisor.
+- **Grafana** (http://localhost:3000, `admin` / `admin`) pornește cu dashboard-ul
+  **CC_MUSIC – Microservicii**: starea serviciilor, trafic HTTP (cereri/s, 5xx, latență p95, rute),
+  activitatea utilizatorilor (căutări, redări, erori) și resurse per pod.
+- Metricile vin din `prometheus_flask_exporter` (`group_by='url_rule'`) și din contoarele
+  `cc_music_*` din SearchHistoryService.
+
+> Codul tuturor serviciilor s-a schimbat (`group_by='url_rule'`; în plus, AuthService și IOService nu
+> mai rulează cu `debug=True`, care dezactiva `/metrics`), deci imaginile trebuie reconstruite și
+> încărcate în Kind. Porturile 3000 și 9090 sunt noi în
+> `kind-config.yaml`: un cluster creat înainte trebuie recreat sau accesat prin port-forward.
+
 ## Accesarea serviciilor
 
 ### Asocierea porturilor și URL-urilor
@@ -182,3 +205,5 @@ curl -H "Authorization: Bearer <TOKEN>" "http://localhost:5003/history?limit=10"
 | External Recommendation | 5005 (ClusterIP) | http://localhost:8000/recommendations/external | JWT de la `/auth/login` |
 | **Adminer** | 8080 | http://localhost:8080 | `admin` / `admin`; server: `postgres-db`; bază de date: `CC_music` |
 | **Portainer** | 9000 | http://localhost:9000 | se creează la prima accesare |
+| **Prometheus** | 9090 | http://localhost:9090 | - |
+| **Grafana** | 3000 | http://localhost:3000 | `admin` / `admin` |

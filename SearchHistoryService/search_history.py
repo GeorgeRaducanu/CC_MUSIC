@@ -4,13 +4,35 @@ import os
 import jwt
 import requests
 from flask import Flask, jsonify, request
+from prometheus_client import Counter
 from prometheus_flask_exporter import PrometheusMetrics
 
 
 logging.basicConfig(level=logging.INFO)
 
 app = Flask(__name__)
-PrometheusMetrics(app)
+PrometheusMetrics(app, group_by='url_rule')
+
+# Metrici de business, afișate în dashboard-ul Grafana (k8/monitoring/).
+SEARCHES = Counter(
+    'cc_music_searches_total',
+    'Căutări procesate, după rezultat (success / error)',
+    ['outcome']
+)
+SEARCHES_WITHOUT_RESULTS = Counter(
+    'cc_music_searches_without_results_total',
+    'Căutări reușite care nu au găsit nicio melodie'
+)
+PLAYBACKS = Counter(
+    'cc_music_playbacks_total',
+    'Redări înregistrate, după rezultat (success / not_found / error)',
+    ['outcome']
+)
+# Seriile pornesc de la 0, ca increase() să numere corect și primul eveniment.
+for outcome in ('success', 'error'):
+    SEARCHES.labels(outcome)
+for outcome in ('success', 'not_found', 'error'):
+    PLAYBACKS.labels(outcome)
 
 IO_SERVICE_URL = os.getenv('IO_SERVICE_URL', 'http://io-service:5001')
 SECRET_KEY = os.getenv('SECRET_KEY', 'cheia_mea_ultra_secreta_si_smechera')
@@ -70,8 +92,12 @@ def search():
         history_response.raise_for_status()
     except (requests.RequestException, ValueError):
         app.logger.exception('Search request failed for user %s', user_id)
+        SEARCHES.labels('error').inc()
         return jsonify({'message': 'Search service could not complete the request'}), 502
 
+    SEARCHES.labels('success').inc()
+    if not results:
+        SEARCHES_WITHOUT_RESULTS.inc()
     return jsonify({'query': query_text, 'results': results}), 200
 
 
@@ -123,13 +149,16 @@ def record_playback():
             timeout=(3, 10)
         )
         if response.status_code == 404:
+            PLAYBACKS.labels('not_found').inc()
             return jsonify({'message': 'Song not found'}), 404
         response.raise_for_status()
         event = response.json()
     except (requests.RequestException, ValueError):
         app.logger.exception('Playback event could not be recorded for user %s', user_id)
+        PLAYBACKS.labels('error').inc()
         return jsonify({'message': 'Playback event could not be recorded'}), 502
 
+    PLAYBACKS.labels('success').inc()
     return jsonify(event), 201
 
 

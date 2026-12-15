@@ -36,5 +36,21 @@ data:
               - /search
             strip_path: false
 
+      - name: internal-recommendation
+        url: http://internal-recommendation:5004
+        routes:
+          - name: internal-recommendation-route
+            paths:
+              - /recommendations
+            strip_path: false
+
+      - name: external-recommendation
+        url: http://external-recommendation:5005
+        routes:
+          - name: external-recommendation-route
+            paths:
+              - /recommendations/external
+            strip_path: false
+
     consumers:
       - username: admin

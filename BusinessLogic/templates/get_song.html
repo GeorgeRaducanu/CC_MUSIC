@@ -1,27 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
+    <head>
+        {% include '_style.html' %}
+        <title>{{ song.title }}</title>
+    </head>
     <body>
-    {% block body %}
-        <h1>Here is the {{ song.title }} song by {{ song.authors }}</h1>
-        <div>Authors: {{ song.authors }}</div>
-        <div>Your rating: {{ song.rating }} </div>
-        <div>Mean rating: {{ song.average_rating }}</div>
-        <div>URL: {{ song.source_url }}</div>
-        <div>
-            <a href="/business{{ url_for('play_song', song_id=song.id, token=token) }}">Listen and record playback</a>
-        </div>
+        <main class="container">
+            <nav class="nav">
+                <a href="/business/?token={{ token }}">&larr; Back to folders</a>
+            </nav>
 
-        <form method="POST" action="/business{{ url_for('rate_song', song_id=song.id, token=token) }}">
-            <input type="hidden" name="token" value="{{ token }}">
-            <label for="rating">Rate this song (1-10):</label>
-            <select name="rating" id="rating" required>
-                <option value="" disabled {{ 'selected' if not song.rating else '' }}>-- Select Rating --</option>
-                {% for i in range(1, 11) %}
-                    <option value="{{ i }}" {{ 'selected' if song.rating == i else '' }}>{{ i }}</option>
-                {% endfor %}
-            </select>
-            <button type="submit">Submit Rating</button>
-        </form>
-    {% endblock %}
+            <h1>{{ song.title }}</h1>
+            <div class="details">
+                <div><strong>Authors:</strong> {{ song.authors }}</div>
+                <div><strong>Your rating:</strong> {{ song.rating if song.rating else '—' }}</div>
+                <div><strong>Mean rating:</strong> {{ '%.1f'|format(song.average_rating|float) if song.average_rating else '—' }}</div>
+                <div><strong>URL:</strong> <span class="muted">{{ song.source_url }}</span></div>
+            </div>
+
+            <a class="button" href="/business{{ url_for('play_song', song_id=song.id, token=token) }}">&#9654; Listen</a>
+
+            <h2>Rate this song</h2>
+            <form method="POST" action="/business{{ url_for('rate_song', song_id=song.id, token=token) }}" class="inline-form">
+                <input type="hidden" name="token" value="{{ token }}">
+                <div>
+                    <label for="rating">Rating (1-10)</label>
+                    <select name="rating" id="rating" required>
+                        <option value="" disabled {{ 'selected' if not song.rating else '' }}>-- Select rating --</option>
+                        {% for i in range(1, 11) %}
+                            <option value="{{ i }}" {{ 'selected' if song.rating == i else '' }}>{{ i }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit">Submit rating</button>
+            </form>
+        </main>
     </body>
 </html>

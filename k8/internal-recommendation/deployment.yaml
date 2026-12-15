@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: internal-recommendation
+  labels:
+    app: internal-recommendation
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: internal-recommendation
+  template:
+    metadata:
+      labels:
+        app: internal-recommendation
+    spec:
+      containers:
+        - name: internal-recommendation
+          image: georgeraducanu2002/internalrecommendation:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5004
+          env:
+            - name: FLASK_APP
+              value: "internal_recommendation.py"
+            - name: FLASK_ENV
+              value: "production"
+            - name: IO_SERVICE_URL
+              value: "http://io-service:5001"
+            - name: RECOMMENDATION_EXPLORE_RATIO
+              value: "0.2"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5004
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"

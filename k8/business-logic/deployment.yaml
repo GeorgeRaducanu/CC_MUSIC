@@ -27,6 +27,10 @@ spec:
               value: "production"
             - name: SEARCH_HISTORY_SERVICE_URL
               value: "http://search-history-service:5003"
+            - name: INTERNAL_RECOMMENDATION_URL
+              value: "http://internal-recommendation:5004"
+            - name: EXTERNAL_RECOMMENDATION_URL
+              value: "http://external-recommendation:5005"
           resources:
             requests:
               memory: "128Mi"

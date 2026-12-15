@@ -13,6 +13,10 @@ spec:
     metadata:
       labels:
         app: search-history-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5003"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
         - name: search-history-service

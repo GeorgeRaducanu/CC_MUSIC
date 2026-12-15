@@ -1,0 +1,37 @@
+# Grafana pornește deja configurată: sursa de date Prometheus și dashboard-urile
+# din ConfigMap-ul grafana-dashboards sunt încărcate automat (provisioning).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  labels:
+    app: grafana
+data:
+  datasources.yaml: |-
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        editable: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  labels:
+    app: grafana
+data:
+  dashboards.yaml: |-
+    apiVersion: 1
+    providers:
+      - name: cc-music
+        folder: CC_MUSIC
+        type: file
+        disableDeletion: true
+        allowUiUpdates: false
+        options:
+          path: /etc/grafana/dashboards

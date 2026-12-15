@@ -13,7 +13,7 @@ from recommender import recommend
 logging.basicConfig(level=logging.INFO)
 
 app = Flask(__name__)
-PrometheusMetrics(app)
+PrometheusMetrics(app, group_by='url_rule')
 
 IO_SERVICE_URL = os.getenv('IO_SERVICE_URL', 'http://io-service:5001')
 SECRET_KEY = os.getenv('SECRET_KEY', 'cheia_mea_ultra_secreta_si_smechera')

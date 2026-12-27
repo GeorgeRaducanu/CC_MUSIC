@@ -12,6 +12,7 @@
 - `adminer/`
 - `kong/`
 - `portainer/`
+- `monitoring/` – Prometheus (cu RBAC) și Grafana (sursă de date + dashboard încărcate automat); vezi [`monitoring/README.md`](monitoring/README.md)
 
 ---
 
@@ -38,6 +39,13 @@ kubectl port-forward svc/adminer 8080:8080
 
 ```bash
 kubectl port-forward svc/portainer 9000:9000
+```
+
+- Grafana / Prometheus:
+
+```bash
+kubectl port-forward svc/grafana 3000:3000
+kubectl port-forward svc/prometheus 9090:9090
 ```
 
 - Search History Service (pentru `/history` și `/playback`, care nu sunt rutate prin Kong):

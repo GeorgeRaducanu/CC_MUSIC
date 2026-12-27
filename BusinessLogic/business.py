@@ -12,7 +12,7 @@ app.config['SECRET_KEY'] = 'cheia_mea_ultra_secreta_si_smechera'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///auth.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-metrics = PrometheusMetrics(app)
+metrics = PrometheusMetrics(app, group_by='url_rule')
 logging.basicConfig(level=logging.INFO)
 
 AUTH_SERVICE_URL = 'http://auth-service:5000'

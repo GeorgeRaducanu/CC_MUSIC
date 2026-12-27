@@ -13,6 +13,10 @@ spec:
     metadata:
       labels:
         app: internal-recommendation
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5004"
+        prometheus.io/path: "/metrics"
     spec:
       containers:
         - name: internal-recommendation
